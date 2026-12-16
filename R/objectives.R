@@ -7,12 +7,12 @@
 #' discouraging residuals that systematically scale with `y`.
 #'
 #' This is an R port of the `LGBCovPenalty` objective from an active
-#' collaboration (see the
+#' collaboration. See the
 # nolint start: line_length_linter.
-#' [soft-vertical-equity-constrained-mass-appraissal](https://github.com/nicacevedo/soft-vertical-equity-constrained-mass-appraissal)
+#' [historical LGBCovPenalty implementation](https://github.com/nicacevedo/soft-vertical-equity-constrained-mass-appraisal/blob/5089a2f4f10216fdaa877b5d3fedaea8ce664cb2/soft_constrained_models/boosting_models.py#L42)
 # nolint end
-#' repository). It is intended to be used when the model is trained in
-#' log-space (so the "diff" residual is equivalent to a log-ratio).
+#' for the original Python code. It is intended to be used when the model is
+#' trained in log-space (so the "diff" residual is equivalent to a log-ratio).
 #'
 #' Penalty (using mean-centered labels `y_centered = y_true - mean(y_true)`):
 #' \deqn{\mathrm{cov} = \frac{1}{n} \sum_{i=1}^{n} r_i \tilde{y}_i}{
@@ -72,5 +72,36 @@ make_objective_mse_cov <- function(rho, y_mean) {
     hess <- hess_base + hess_pen
 
     list(grad = grad, hess = hess)
+  }
+}
+
+#' Custom LightGBM objective: covariance surrogate
+#'
+#' @description Weighted squared error for log-price regression. Each training
+#'   row has weight 1 + rho * (y - y_mean)^2. The squared covariance is bounded
+#'   by the mean squared product of residuals and centered labels. The Hessian
+#'   is exact and diagonal.
+#' @param rho Numeric. Finite non-negative penalty weight; zero recovers MSE.
+#' @param y_mean Numeric. Mean of the actual training labels (excluding the
+#'   early-stopping validation rows).
+#' @return A function with signature `function(preds, dtrain)` for
+#'   [lightgbm::lgb.train].
+#' @export
+# nolint start: object_length_linter.
+make_objective_mse_cov_surrogate <- function(rho, y_mean) {
+  # nolint end
+  rho <- as.numeric(rho)
+  y_mean <- as.numeric(y_mean)
+  if (length(rho) != 1L || !is.finite(rho) || rho < 0) {
+    rlang::abort("`rho` must be a single finite non-negative numeric value.")
+  }
+  if (length(y_mean) != 1L || !is.finite(y_mean)) {
+    rlang::abort("`y_mean` must be a single finite numeric value.")
+  }
+  function(preds, dtrain) {
+    y_true <- lightgbm::get_field(dtrain, "label")
+    r <- as.numeric(preds) - y_true
+    w <- 1 + rho * (y_true - y_mean)^2
+    list(grad = 2 * w * r, hess = 2 * w)
   }
 }
