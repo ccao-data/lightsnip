@@ -147,7 +147,7 @@ train_lightgbm <- function(x,
   others <- list(...)
 
   # Custom objective handling. `mse_cov_rho` is a lightsnip-specific engine
-  # arg used only when `objective == "mse_cov"`; pop it off so it is not
+  # arg used for the covariance objectives; pop it off so it is not
   # forwarded to lgb.train (which would error on an unknown parameter).
   mse_cov_rho <- others$mse_cov_rho
   others$mse_cov_rho <- NULL
@@ -159,10 +159,19 @@ train_lightgbm <- function(x,
   #   - whether to construct the mse_cov objective callback
   mse_cov_rho_val <- NULL
 
-  if (!is.null(others$objective) && identical(others$objective, "mse_cov")) {
+  custom_name <- others$objective
+  if (isTRUE(custom_name %in% c("mse_cov", "mse_cov_surrogate"))) {
+    if (identical(custom_name, "mse_cov_surrogate") && !is.null(weight)) {
+      rlang::abort(
+        "`mse_cov_surrogate` does not support additional case weights."
+      )
+    }
     if (is.null(mse_cov_rho)) {
       rlang::abort(
-        "`objective = \"mse_cov\"` requires `mse_cov_rho` to be set."
+        paste0(
+          "`objective = \"", custom_name,
+          "\"` requires `mse_cov_rho` to be set."
+        )
       )
     }
     mse_cov_rho_val <- as.numeric(mse_cov_rho)
@@ -263,12 +272,17 @@ train_lightgbm <- function(x,
     trn_index <- 1:n
   }
 
-  # Build the mse_cov callback against training rows only — `y[val_index]`
+  # Build the covariance callback against training rows only — `y[val_index]`
   # is held out for lgb.train's early stopping, so including those labels
   # in `y_mean` would leak the holdout's label mean into the centering
   # term used by the covariance penalty on every boosting iteration.
   if (!is.null(mse_cov_rho_val)) {
-    custom_objective <- make_objective_mse_cov(
+    factory <- if (identical(custom_name, "mse_cov")) {
+      make_objective_mse_cov
+    } else {
+      make_objective_mse_cov_surrogate
+    }
+    custom_objective <- factory(
       rho    = mse_cov_rho_val,
       y_mean = mean(y[trn_index])
     )

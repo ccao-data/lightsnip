@@ -33,6 +33,7 @@ reference:
     use as the `obj` argument of `lgb.train`.
 - contents:
   - make_objective_mse_cov
+  - make_objective_mse_cov_surrogate
 - subtitle: LightGBM hyperparameters
   desc: >
     LightGBM dials:: parameter functions that can be used with tune_ functions.
