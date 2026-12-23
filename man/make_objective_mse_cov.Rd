@@ -26,10 +26,10 @@ the per-sample residual \code{r = y_pred - y_true} and the (centered) labels
 discouraging residuals that systematically scale with \code{y}.
 
 This is an R port of the \code{LGBCovPenalty} objective from an active
-collaboration (see the
-\href{https://github.com/nicacevedo/soft-vertical-equity-constrained-mass-appraissal}{soft-vertical-equity-constrained-mass-appraissal}
-repository). It is intended to be used when the model is trained in
-log-space (so the "diff" residual is equivalent to a log-ratio).
+collaboration. See the
+\href{https://github.com/nicacevedo/soft-vertical-equity-constrained-mass-appraisal/blob/5089a2f4f10216fdaa877b5d3fedaea8ce664cb2/soft_constrained_models/boosting_models.py#L42}{historical LGBCovPenalty implementation}
+for the original Python code. It is intended to be used when the model is
+trained in log-space (so the "diff" residual is equivalent to a log-ratio).
 
 Penalty (using mean-centered labels \code{y_centered = y_true - mean(y_true)}):
 \deqn{\mathrm{cov} = \frac{1}{n} \sum_{i=1}^{n} r_i \tilde{y}_i}{

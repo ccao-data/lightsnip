@@ -1,7 +1,7 @@
 Package: lightsnip
 Type: Package
 Title: LightGBM Model Engine for Parsnip
-Version: 0.0.8
+Version: 0.0.9
 Authors@R: c(
     person(given = "Dan", family = "Snow", email="daniel.snow@cookcountyil.gov", role=c("aut", "cre")),
     person(given = "Nicole", family = "Jardine", email="nicole.jardine@cookcountyil.gov", role=c("aut", "ctb")),
@@ -50,4 +50,4 @@ Suggests:
     yardstick
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.2
